@@ -1,0 +1,19 @@
+node_modules/
+dist/
+playwright-report/
+test-results/
+coverage/
+*.tsbuildinfo
+.env
+.env.local
+.idea/
+.env.*.local
+!.env.example
+pnpm-debug.log*
+.DS_Store
+
+# Review artifacts must not be published.
+/dist/
+/artifacts/
+/playwright-report/
+/test-results/
