@@ -79,6 +79,20 @@ An actual assistant session requires a running backend with its compatible priva
 assets and server credentials. This repository alone does not recreate Sabio. The production build
 uses `pnpm build`; `pnpm validate` checks format, lint, types, unit tests, browser tests and build.
 
+## Delivery and development tooling
+
+MCP-connected GitHub and browser tools support repository review and local verification; they
+operate outside the assistant runtime. The original backend GitHub Actions pipeline stages fast
+PR checks, extended integration/API/Bruno checks, artifact generation, a maintainer approval gate
+and post-merge build verification.
+
+This client builds into an Nginx image with SPA routing and versioned-asset caching. Public browser
+configuration is injected at build time. The backend's pipeline describes ecosystem practices;
+no separate frontend Actions workflow was found in the inspected source.
+
+See [MCP, pipeline and deployment](docs/delivery-pipeline.md) for diagrams, verified mechanisms and
+the distinction between the original setup and the separated release.
+
 ## Engineering practice
 
 AI-assisted development follows explicit repository instructions, typed contracts and focused
