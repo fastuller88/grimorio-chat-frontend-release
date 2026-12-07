@@ -1,0 +1,12 @@
+node_modules
+dist
+.git
+.env
+.env.*
+!.env.example
+artifacts
+coverage
+playwright-report
+test-results
+*.tsbuildinfo
+LOCAL_REVIEW_ONLY.md

@@ -1,0 +1,1350 @@
+openapi: 3.1.1
+paths:
+  /health:
+    get:
+      operationId: liveness
+      parameters: []
+      responses:
+        "200":
+          description: The process is alive.
+      tags:
+        - health
+  /ready:
+    get:
+      operationId: readiness
+      parameters: []
+      responses:
+        "200":
+          description: |-
+            The service is ready to receive traffic.
+
+            The Health Check is successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+                  info:
+                    anyOf:
+                      - type: object
+                        example:
+                          database:
+                            status: up
+                        additionalProperties:
+                          type: object
+                          required:
+                            - status
+                          properties:
+                            status:
+                              type: string
+                          additionalProperties: true
+                      - type: "null"
+                  error:
+                    anyOf:
+                      - type: object
+                        example: {}
+                        additionalProperties:
+                          type: object
+                          required:
+                            - status
+                          properties:
+                            status:
+                              type: string
+                          additionalProperties: true
+                      - type: "null"
+                  details:
+                    type: object
+                    example:
+                      database:
+                        status: up
+                    additionalProperties:
+                      type: object
+                      required:
+                        - status
+                      properties:
+                        status:
+                          type: string
+                      additionalProperties: true
+        "503":
+          description: |-
+            A required dependency is unavailable.
+
+            The Health Check is not successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: error
+                  info:
+                    anyOf:
+                      - type: object
+                        example:
+                          database:
+                            status: up
+                        additionalProperties:
+                          type: object
+                          required:
+                            - status
+                          properties:
+                            status:
+                              type: string
+                          additionalProperties: true
+                      - type: "null"
+                  error:
+                    anyOf:
+                      - type: object
+                        example:
+                          redis:
+                            status: down
+                            message: Could not connect
+                        additionalProperties:
+                          type: object
+                          required:
+                            - status
+                          properties:
+                            status:
+                              type: string
+                          additionalProperties: true
+                      - type: "null"
+                  details:
+                    type: object
+                    example:
+                      database:
+                        status: up
+                      redis:
+                        status: down
+                        message: Could not connect
+                    additionalProperties:
+                      type: object
+                      required:
+                        - status
+                      properties:
+                        status:
+                          type: string
+                      additionalProperties: true
+      tags:
+        - health
+  /v1/conversations/{conversationId}/timeline/context:
+    get:
+      description:
+        Returns chronological canonical items around the anchor. Follow olderCursor or
+        newerCursor with the cursor query parameter to continue in that direction without overlap.
+      operationId: timelineContext
+      parameters:
+        - name: conversationId
+          required: true
+          in: path
+          schema:
+            format: uuid
+            type: string
+        - name: responseId
+          required: true
+          in: query
+          schema:
+            format: uuid
+            type: string
+        - name: cursor
+          required: false
+          in: query
+          description: Opaque directional continuation cursor.
+          schema:
+            type: string
+        - name: limit
+          required: false
+          in: query
+          schema:
+            minimum: 1
+            maximum: 100
+            default: 20
+            type: number
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TimelineContextResponseDto"
+        "400":
+          description: Request validation failed.
+        "401":
+          description: Authentication context is missing or invalid.
+        "404":
+          description:
+            The conversation or response is absent, belongs to another owner, or the response
+            belongs to another conversation.
+      security:
+        - bearer: []
+      summary: Resolve an owned timeline window around an assistant response
+      tags:
+        - conversations
+  /v1/conversations:
+    post:
+      operationId: create
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateConversationRequestDto"
+      responses:
+        "201":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConversationResponseDto"
+        "400":
+          description: Request validation failed.
+        "401":
+          description: Authentication context is missing or invalid.
+      security:
+        - bearer: []
+      summary: Create an owned conversation
+      tags:
+        - conversations
+    get:
+      operationId: list
+      parameters:
+        - name: after
+          required: false
+          in: query
+          description: Opaque pagination cursor.
+          schema:
+            type: string
+        - name: limit
+          required: false
+          in: query
+          schema:
+            minimum: 1
+            maximum: 100
+            default: 50
+            type: number
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConversationPageResponseDto"
+        "400":
+          description: Request validation failed.
+        "401":
+          description: Authentication context is missing or invalid.
+      security:
+        - bearer: []
+      summary: List owned conversations without content
+      tags:
+        - conversations
+  /v1/conversations/{conversationId}/timeline:
+    get:
+      description:
+        Without after, returns the most recent items. nextCursor identifies the oldest returned
+        item; supplying it returns the immediately older page.
+      operationId: timeline
+      parameters:
+        - name: conversationId
+          required: true
+          in: path
+          schema:
+            format: uuid
+            type: string
+        - name: after
+          required: false
+          in: query
+          description: Opaque pagination cursor.
+          schema:
+            type: string
+        - name: limit
+          required: false
+          in: query
+          schema:
+            minimum: 1
+            maximum: 100
+            default: 50
+            type: number
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TimelinePageResponseDto"
+        "400":
+          description: Request validation failed.
+        "401":
+          description: Authentication context is missing or invalid.
+        "404":
+          description: Conversation is absent or belongs to another owner.
+      security:
+        - bearer: []
+      summary: List an owned canonical conversation timeline page, newest first
+      tags:
+        - conversations
+  /v1/conversations/{conversationId}:
+    get:
+      operationId: get
+      parameters:
+        - name: conversationId
+          required: true
+          in: path
+          schema:
+            format: uuid
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConversationResponseDto"
+        "400":
+          description: Request validation failed.
+        "401":
+          description: Authentication context is missing or invalid.
+        "404":
+          description: Conversation is absent or belongs to another owner.
+      security:
+        - bearer: []
+      summary: Get an owned conversation
+      tags:
+        - conversations
+  /v1/conversations/{conversationId}/messages:
+    post:
+      operationId: appendMessage
+      parameters:
+        - name: conversationId
+          required: true
+          in: path
+          schema:
+            format: uuid
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: "#/components/schemas/AppendUserMessageRequestDto"
+                - anyOf:
+                    - required:
+                        - content
+                    - required:
+                        - imageAttachmentId
+      responses:
+        "200":
+          description: Equivalent retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserMessageResponseDto"
+        "201":
+          description: Message created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserMessageResponseDto"
+        "400":
+          description: Request validation failed.
+        "401":
+          description: Authentication context is missing or invalid.
+        "404":
+          description: Conversation is absent or belongs to another owner.
+        "409":
+          description: Client message identifier has different semantics.
+      security:
+        - bearer: []
+      summary: Append an idempotent user message
+      tags:
+        - conversations
+    get:
+      operationId: listConversationMessages
+      parameters:
+        - name: conversationId
+          required: true
+          in: path
+          schema:
+            format: uuid
+            type: string
+        - name: after
+          required: false
+          in: query
+          description: Opaque pagination cursor.
+          schema:
+            type: string
+        - name: limit
+          required: false
+          in: query
+          schema:
+            minimum: 1
+            maximum: 100
+            default: 50
+            type: number
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessagePageResponseDto"
+        "400":
+          description: Request validation failed.
+        "401":
+          description: Authentication context is missing or invalid.
+        "404":
+          description: Conversation is absent or belongs to another owner.
+      security:
+        - bearer: []
+      summary: List an owned conversation message page
+      tags:
+        - conversations
+  /v1/bootstrap:
+    put:
+      description:
+        Returns HTTP 200 with the canonical conversation, newest timeline page, and active
+        response. The first call may create the canonical conversation atomically; repeated and
+        concurrent calls return the same owned resource.
+      operationId: bootstrap
+      parameters: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BootstrapRequestDto"
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BootstrapResponseDto"
+        "400":
+          description: Request validation failed.
+        "401":
+          description: Authentication context is missing or invalid.
+      security:
+        - bearer: []
+      summary: Initialize the authenticated owner conversation state idempotently
+      tags:
+        - bootstrap
+  /v1/conversations/{conversationId}/image-attachments:
+    post:
+      operationId: create
+      parameters:
+        - name: conversationId
+          required: true
+          in: path
+          schema:
+            format: uuid
+            type: string
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - clientAttachmentId
+                - image
+              properties:
+                clientAttachmentId:
+                  type: string
+                  minLength: 1
+                  maxLength: 128
+                image:
+                  type: string
+                  format: binary
+      responses:
+        "200":
+          description: Equivalent retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImageAttachmentResponseDto"
+        "201":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImageAttachmentResponseDto"
+        "400":
+          description: Image content or multipart fields are invalid.
+        "401":
+          description: Authentication context is missing or invalid.
+        "404":
+          description: Conversation is absent or belongs to another owner.
+        "409":
+          description: Client attachment identifier has different semantics.
+      security:
+        - bearer: []
+      summary: Upload one private image for an owned conversation
+      tags:
+        - conversation image attachments
+  /v1/conversations/{conversationId}/image-attachments/{attachmentId}/content:
+    get:
+      operationId: content
+      parameters:
+        - name: conversationId
+          required: true
+          in: path
+          schema:
+            format: uuid
+            type: string
+        - name: attachmentId
+          required: true
+          in: path
+          schema:
+            format: uuid
+            type: string
+      responses:
+        "200":
+          description: Original image bytes.
+        "401":
+          description: Authentication context is missing or invalid.
+        "404":
+          description: Attachment is absent or belongs to another owner.
+      security:
+        - bearer: []
+      summary: Read private image bytes for an owned conversation attachment
+      tags:
+        - conversation image attachments
+  /v1/saved-responses:
+    get:
+      operationId: list
+      parameters:
+        - name: after
+          required: false
+          in: query
+          description: Opaque pagination cursor.
+          schema:
+            type: string
+        - name: limit
+          required: false
+          in: query
+          schema:
+            minimum: 1
+            maximum: 100
+            default: 50
+            type: number
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SavedResponsePageDto"
+        "400":
+          description: Request validation failed.
+        "401":
+          description: Authentication context is missing or invalid.
+      security:
+        - bearer: []
+      summary: List saved completed assistant responses, newest saved first
+      tags:
+        - saved responses
+  /v1/conversations/{conversationId}/responses:
+    post:
+      operationId: create
+      parameters:
+        - name: conversationId
+          required: true
+          in: path
+          schema:
+            format: uuid
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateAssistantResponseRequestDto"
+      responses:
+        "200":
+          description: Equivalent retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssistantResponseDto"
+        "201":
+          description: Response created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssistantResponseDto"
+        "400":
+          description: Request validation failed.
+        "401":
+          description: Authentication context is missing or invalid.
+        "404":
+          description: Conversation or source message is absent, foreign, or does not belong to it.
+        "409":
+          description: The request is not valid for the current state.
+      security:
+        - bearer: []
+      summary: Create an idempotent durable assistant response
+      tags:
+        - assistant responses
+  /v1/conversations/{conversationId}/responses/{responseId}/saved:
+    put:
+      operationId: save
+      parameters:
+        - name: conversationId
+          required: true
+          in: path
+          schema:
+            format: uuid
+            type: string
+        - name: responseId
+          required: true
+          in: path
+          schema:
+            format: uuid
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SavedResponseStateDto"
+        "400":
+          description: Request validation failed.
+        "401":
+          description: Authentication context is missing or invalid.
+        "404":
+          description: Response is absent, foreign, or belongs to another conversation.
+        "409":
+          description: Response is not completed with textual content.
+      security:
+        - bearer: []
+      summary: Save a completed assistant response idempotently
+      tags:
+        - assistant responses
+    delete:
+      operationId: unsave
+      parameters:
+        - name: conversationId
+          required: true
+          in: path
+          schema:
+            format: uuid
+            type: string
+        - name: responseId
+          required: true
+          in: path
+          schema:
+            format: uuid
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SavedResponseStateDto"
+        "400":
+          description: Request validation failed.
+        "401":
+          description: Authentication context is missing or invalid.
+        "404":
+          description: Response is absent, foreign, or belongs to another conversation.
+      security:
+        - bearer: []
+      summary: Remove a saved assistant response idempotently
+      tags:
+        - assistant responses
+  /v1/conversations/{conversationId}/responses/{responseId}:
+    get:
+      operationId: get
+      parameters:
+        - name: conversationId
+          required: true
+          in: path
+          schema:
+            format: uuid
+            type: string
+        - name: responseId
+          required: true
+          in: path
+          schema:
+            format: uuid
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssistantResponseDto"
+        "400":
+          description: Request validation failed.
+        "401":
+          description: Authentication context is missing or invalid.
+        "404":
+          description: Response is absent or belongs to another owner.
+      security:
+        - bearer: []
+      summary: Get durable assistant response state
+      tags:
+        - assistant responses
+  /v1/conversations/{conversationId}/responses/{responseId}/cancel:
+    post:
+      operationId: cancel
+      parameters:
+        - name: conversationId
+          required: true
+          in: path
+          schema:
+            format: uuid
+            type: string
+        - name: responseId
+          required: true
+          in: path
+          schema:
+            format: uuid
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssistantResponseDto"
+        "400":
+          description: Request validation failed.
+        "401":
+          description: Authentication context is missing or invalid.
+        "404":
+          description: Response is absent or belongs to another owner.
+      security:
+        - bearer: []
+      summary: Cancel an assistant response idempotently
+      tags:
+        - assistant responses
+  /v1/conversations/{conversationId}/responses/{responseId}/events:
+    get:
+      operationId: events
+      parameters:
+        - name: conversationId
+          required: true
+          in: path
+          schema:
+            format: uuid
+            type: string
+        - name: responseId
+          required: true
+          in: path
+          schema:
+            format: uuid
+            type: string
+      responses:
+        "200":
+          description: SSE response lifecycle events.
+          content:
+            text/event-stream:
+              schema:
+                type: string
+                example: 'event: response.delta\nid: response-id:2\ndata:
+                  {"type":"response.delta","responseId":"00000000-0000-4000-8000-000000000001","sequence":2,"occurredAt":"2026-07-18T00:00:00.000Z","delta":"fragment"}\n\n'
+        "400":
+          description: Request validation failed.
+        "401":
+          description: Authentication context is missing or invalid.
+        "404":
+          description: Response is absent or belongs to another owner.
+        "409":
+          description: The response already has an active stream.
+      security:
+        - bearer: []
+      summary: Stream provider-neutral assistant response events without delta replay
+      tags:
+        - assistant responses
+      x-sse-events:
+        response.started:
+          type: object
+          required:
+            - type
+            - responseId
+            - sequence
+            - occurredAt
+          properties:
+            type:
+              type: string
+              const: response.started
+            responseId:
+              type: string
+              format: uuid
+            sequence:
+              type: integer
+              minimum: 1
+            occurredAt:
+              type: string
+              format: date-time
+        response.delta:
+          type: object
+          required:
+            - type
+            - responseId
+            - sequence
+            - occurredAt
+            - delta
+          properties:
+            type:
+              type: string
+              const: response.delta
+            responseId:
+              type: string
+              format: uuid
+            sequence:
+              type: integer
+              minimum: 1
+            occurredAt:
+              type: string
+              format: date-time
+            delta:
+              type: string
+        response.completed:
+          type: object
+          required:
+            - type
+            - responseId
+            - sequence
+            - occurredAt
+            - content
+          properties:
+            type:
+              type: string
+              const: response.completed
+            responseId:
+              type: string
+              format: uuid
+            sequence:
+              type: integer
+              minimum: 1
+            occurredAt:
+              type: string
+              format: date-time
+            content:
+              type: string
+        response.failed:
+          type: object
+          required:
+            - type
+            - responseId
+            - sequence
+            - occurredAt
+            - failureCode
+          properties:
+            type:
+              type: string
+              const: response.failed
+            responseId:
+              type: string
+              format: uuid
+            sequence:
+              type: integer
+              minimum: 1
+            occurredAt:
+              type: string
+              format: date-time
+            failureCode:
+              type: string
+              enum:
+                - generation_failed
+        response.cancelled:
+          type: object
+          required:
+            - type
+            - responseId
+            - sequence
+            - occurredAt
+          properties:
+            type:
+              type: string
+              const: response.cancelled
+            responseId:
+              type: string
+              format: uuid
+            sequence:
+              type: integer
+              minimum: 1
+            occurredAt:
+              type: string
+              format: date-time
+  /v1/audio-transcriptions:
+    post:
+      operationId: createAudioTranscription
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - audio
+                - clientTranscriptionId
+              properties:
+                audio:
+                  type: string
+                  format: binary
+                clientTranscriptionId:
+                  type: string
+                  minLength: 1
+                  maxLength: 128
+                language:
+                  type: string
+                  example: es
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TemporaryMediaTextResponseDto"
+        "400":
+          description: Multipart fields or file content are invalid.
+        "401":
+          description: Authentication context is missing or invalid.
+        "409":
+          description: The client identifier was reused with different input.
+        "503":
+          description: Temporary media processing is unavailable.
+      security:
+        - bearer: []
+      summary: Convert one temporary audio recording into editable text
+      tags:
+        - temporary media
+  /v1/image-interpretations:
+    post:
+      operationId: createImageInterpretation
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - image
+                - clientInterpretationId
+              properties:
+                image:
+                  type: string
+                  format: binary
+                clientInterpretationId:
+                  type: string
+                  minLength: 1
+                  maxLength: 128
+                instruction:
+                  type: string
+                  maxLength: 500
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TemporaryMediaTextResponseDto"
+        "400":
+          description: Multipart fields or file content are invalid.
+        "401":
+          description: Authentication context is missing or invalid.
+        "409":
+          description: The client identifier was reused with different input.
+        "503":
+          description: Temporary media processing is unavailable.
+      security:
+        - bearer: []
+      summary: Convert one temporary image into editable descriptive text
+      tags:
+        - temporary media
+info:
+  title: Grimorio API
+  description: Client-agnostic conversational backend API.
+  version: "1.0"
+  contact: {}
+tags: []
+servers:
+  - url: http://localhost:3000
+    description: Local development
+components:
+  securitySchemes:
+    bearer:
+      scheme: bearer
+      bearerFormat: JWT
+      type: http
+  schemas:
+    AppendUserMessageRequestDto:
+      type: object
+      properties:
+        clientMessageId:
+          type: string
+          example: ios-message-01
+          minLength: 1
+          maxLength: 128
+        content:
+          type: string
+          example: Help me organize my notes.
+          minLength: 1
+          maxLength: 10000
+          description: Optional only when imageAttachmentId is present.
+        imageAttachmentId:
+          type: string
+          format: uuid
+      required:
+        - clientMessageId
+    TimelineItemResponseDto:
+      type: object
+      properties:
+        id:
+          type: string
+        conversationId:
+          type: string
+        role:
+          type: string
+          enum:
+            - user
+            - assistant
+        content:
+          anyOf:
+            - type: string
+            - type: "null"
+        imageAttachment:
+          anyOf:
+            - type: object
+            - type: "null"
+        status:
+          type: string
+          enum:
+            - completed
+            - failed
+            - cancelled
+        saved:
+          type: boolean
+          description: Whether this completed assistant response is saved by the owner.
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - conversationId
+        - role
+        - content
+        - status
+        - saved
+        - createdAt
+    TimelineContextResponseDto:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/TimelineItemResponseDto"
+        anchorId:
+          type: string
+          format: uuid
+        olderCursor:
+          anyOf:
+            - type: string
+            - type: "null"
+        newerCursor:
+          anyOf:
+            - type: string
+            - type: "null"
+      required:
+        - items
+        - anchorId
+        - olderCursor
+        - newerCursor
+    CreateConversationRequestDto:
+      type: object
+      properties: {}
+    ConversationResponseDto:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - createdAt
+        - updatedAt
+    ConversationPageResponseDto:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ConversationResponseDto"
+        nextCursor:
+          anyOf:
+            - type: string
+            - type: "null"
+      required:
+        - items
+        - nextCursor
+    TimelinePageResponseDto:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/TimelineItemResponseDto"
+        nextCursor:
+          anyOf:
+            - type: string
+            - type: "null"
+      required:
+        - items
+        - nextCursor
+    UserMessageResponseDto:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        conversationId:
+          type: string
+          format: uuid
+        clientMessageId:
+          type: string
+        role:
+          type: string
+          enum:
+            - user
+        content:
+          anyOf:
+            - type: string
+            - type: "null"
+        imageAttachment:
+          anyOf:
+            - type: object
+            - type: "null"
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - conversationId
+        - clientMessageId
+        - role
+        - content
+        - createdAt
+    MessagePageResponseDto:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserMessageResponseDto"
+        nextCursor:
+          anyOf:
+            - type: string
+            - type: "null"
+      required:
+        - items
+        - nextCursor
+    BootstrapRequestDto:
+      type: object
+      properties: {}
+    AssistantResponseDto:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        conversationId:
+          type: string
+          format: uuid
+        clientResponseId:
+          type: string
+        sourceMessageId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum:
+            - pending
+            - in_progress
+            - completed
+            - failed
+            - cancelled
+        content:
+          anyOf:
+            - type: string
+            - type: "null"
+        sequence:
+          type: number
+          minimum: 0
+        failureCode:
+          anyOf:
+            - type: string
+              enum:
+                - generation_failed
+            - type: "null"
+        createdAt:
+          type: string
+          format: date-time
+        startedAt:
+          anyOf:
+            - type: string
+              format: date-time
+            - type: "null"
+        finishedAt:
+          anyOf:
+            - type: string
+              format: date-time
+            - type: "null"
+        saved:
+          type: boolean
+          description: Whether this completed response is saved by the owner.
+      required:
+        - id
+        - conversationId
+        - clientResponseId
+        - sourceMessageId
+        - status
+        - content
+        - sequence
+        - failureCode
+        - createdAt
+        - startedAt
+        - finishedAt
+        - saved
+    BootstrapResponseDto:
+      type: object
+      properties:
+        conversation:
+          $ref: "#/components/schemas/ConversationResponseDto"
+        timeline:
+          $ref: "#/components/schemas/TimelinePageResponseDto"
+        activeResponse:
+          anyOf:
+            - type: object
+              allOf:
+                - $ref: "#/components/schemas/AssistantResponseDto"
+            - type: "null"
+      required:
+        - conversation
+        - timeline
+        - activeResponse
+    ImageAttachmentResponseDto:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        conversationId:
+          type: string
+          format: uuid
+        mediaType:
+          type: string
+          enum:
+            - image/jpeg
+            - image/png
+            - image/webp
+        byteLength:
+          type: number
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - conversationId
+        - mediaType
+        - byteLength
+        - createdAt
+    SavedResponseItemDto:
+      type: object
+      properties:
+        responseId:
+          type: string
+          format: uuid
+        conversationId:
+          type: string
+          format: uuid
+        content:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        savedAt:
+          type: string
+          format: date-time
+      required:
+        - responseId
+        - conversationId
+        - content
+        - createdAt
+        - savedAt
+    SavedResponsePageDto:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/SavedResponseItemDto"
+        nextCursor:
+          anyOf:
+            - type: string
+            - type: "null"
+      required:
+        - items
+        - nextCursor
+    CreateAssistantResponseRequestDto:
+      type: object
+      properties:
+        clientResponseId:
+          type: string
+          example: ios-response-01
+          minLength: 1
+          maxLength: 128
+        sourceMessageId:
+          type: string
+          format: uuid
+          description: Owned user message that this response must answer.
+      required:
+        - clientResponseId
+        - sourceMessageId
+    SavedResponseStateDto:
+      type: object
+      properties:
+        responseId:
+          type: string
+          format: uuid
+        conversationId:
+          type: string
+          format: uuid
+        saved:
+          type: boolean
+        savedAt:
+          anyOf:
+            - type: string
+              format: date-time
+            - type: "null"
+      required:
+        - responseId
+        - conversationId
+        - saved
+        - savedAt
+    TemporaryMediaTextResponseDto:
+      type: object
+      properties:
+        text:
+          type: string
+      required:
+        - text

@@ -1,0 +1,164 @@
+#root {
+  height: 100%;
+}
+
+.auth-loading {
+  min-height: 100dvh;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 18px;
+  padding: 24px;
+  color: var(--muted);
+  background: var(--paper);
+  text-align: center;
+}
+
+.presence-loader {
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--faint);
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: clerkSpin 0.8s linear infinite;
+}
+
+.configuration-card {
+  width: min(100%, 390px);
+}
+.configuration-card code {
+  color: var(--ink);
+  word-break: break-all;
+}
+.error-state .primary-button {
+  width: min(100%, 280px);
+}
+.history-button {
+  border: 0;
+}
+.identity-mark svg {
+  width: 32px;
+  height: 32px;
+}
+.abstract-presence-mark .warm {
+  color: var(--ink);
+}
+.abstract-presence-mark .precise {
+  color: var(--muted);
+}
+.abstract-presence-mark .core {
+  color: var(--ink);
+}
+
+.conversation {
+  min-height: 100%;
+}
+.conversation-error {
+  position: fixed;
+  z-index: 26;
+  left: 50%;
+  bottom: calc(112px + env(safe-area-inset-bottom));
+  translate: -50% 0;
+  width: min(calc(100% - 32px), 680px);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 14px;
+  background: var(--glass-strong);
+  color: var(--muted);
+  font-size: 12px;
+  box-shadow: var(--shadow-soft);
+}
+
+.response-state {
+  color: var(--faint);
+  font-style: italic;
+}
+.save-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.42;
+}
+.tool-button:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+.composer-text:disabled {
+  opacity: 0.8;
+  cursor: not-allowed;
+}
+.composer-main[hidden] {
+  display: none;
+}
+.attachment-thumb img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+.audio-attachment audio {
+  display: none;
+}
+.local-attachment-note {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--faint);
+  font-size: 10px;
+  letter-spacing: 0.03em;
+}
+.stop-response-button.visible {
+  display: grid;
+}
+.stop-response-button span {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  background: currentColor;
+}
+
+.drawer-backdrop {
+  border: 0;
+  padding: 0;
+}
+.icon-button {
+  font-size: 25px;
+  line-height: 1;
+}
+.capability-note {
+  padding: 10px 24px 16px;
+  color: var(--faint);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.drawer-settings .settings-copy p {
+  margin: 4px 0 14px;
+  color: var(--faint);
+  font-size: 11px;
+}
+
+.cl-rootBox {
+  width: 100%;
+}
+.cl-cardBox {
+  width: 100%;
+}
+.clerk-secure {
+  text-align: center;
+}
+.intro-screen.active {
+  display: flex;
+}
+
+@media (max-width: 640px) {
+  .conversation-error {
+    bottom: calc(106px + env(safe-area-inset-bottom));
+  }
+  .composer-text {
+    font-size: 16px;
+  }
+}
+
+@supports (height: 100svh) {
+  .app-screen {
+    height: 100svh;
+  }
+}
