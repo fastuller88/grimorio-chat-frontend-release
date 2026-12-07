@@ -1,49 +1,93 @@
-# Conversational web client
+# Grimorio · Assistant Experience
 
-A mobile-first React application built with strict TypeScript, Vite, React Router and Clerk.
-The client handles presentation and network recovery; the backend owns authorization, response
-state and inference behavior.
+**A continuous workspace for interacting with a configurable AI assistant.**
 
-## User flow
+Grimorio explores an assistant experience that can retain context and support continuity across
+interactions. The interface gives that experience a durable timeline, responsive streaming,
+multimodal input and recovery when a connection is interrupted. Its behavior is shaped by the
+backend's selected definition and memory configuration.
 
-A signed-in user bootstraps the canonical conversation, reads recent timeline items and submits
-messages. Stable client-generated identifiers make retries safe. The client renders authenticated
-SSE deltas and reconciles terminal state with the durable response resource.
+**Sabio is the project's private behavioral core.** Its identity, instructions, knowledge and
+interaction policies are injected into the backend, not embedded in this React application.
+The client presents the experience; it does not decide what the assistant remembers or how its
+requests are constructed.
 
-Older history is loaded above the visible timeline while preserving scroll position. After a page
-reload, an active response keeps the composer blocked until durable reconciliation or cancellation.
-A stale response read cannot replace an already observed terminal state.
+## Architecture
 
-## Supporting features
+```mermaid
+flowchart LR
+  User[User] --> UI[Responsive conversation workspace]
+  subgraph Client[Grimorio web · React and TypeScript]
+    UI --> Session[Clerk session]
+    UI --> Timeline[Timeline and composer]
+    Timeline --> API[Typed API client]
+    API --> Recovery[Stream and durable-state reconciliation]
+    Recovery --> Timeline
+  end
+  Session -->|Bearer token| API
+  API <-->|REST and authenticated SSE| Backend[Grimorio backend]
+  Core[Private Sabio core and knowledge] -->|Server-side injection| Backend
+  Backend <--> DB[(MongoDB)]
+  Backend --> Model[Model provider]
+```
 
-Private images are uploaded as multipart content and attached to a conversation message. Image
-content is fetched with authentication. Audio is transcribed through a temporary endpoint and
-becomes editable text before submission; the original audio is not a conversation attachment.
-Saved responses are references to existing completed responses. Theme preference is local UI state.
+There is no browser-to-core or browser-to-model-provider connection. Server credentials, private
+knowledge and request construction stay on the backend. The same client can present a compatible
+backend with a different supported definition or configuration without bundling its private content.
+Changes to interaction contracts may still require client work.
 
-## Client configuration
+## Experience and reliability
 
-`VITE_API_BASE_URL` selects the backend origin. `VITE_CLERK_PUBLISHABLE_KEY` contains the identity
-provider's publishable client key. The client must never receive the server secret key, model
-provider credential, private definition assets or internal request captures.
+- **A persistent conversation:** bootstrap the timeline, load older history while preserving scroll
+  position, and keep the active response consistent after reload.
+- **Streaming with recovery:** parse authenticated fetch-based SSE across arbitrary network chunks;
+  reconcile interrupted execution against durable server state instead of assuming a closed stream
+  means success or submitting the work again.
+- **Safe retries:** stable client-generated identifiers and terminal-state reconciliation cooperate
+  with backend idempotency. Stale reads cannot undo completion already observed.
+- **Multimodal input:** authenticated image attachments and voice transcription into editable text.
+  Audio transcription and image behavior depend on the configured server capabilities.
+- **Focused presentation:** responsive layouts, theme preference and saved references to completed
+  responses keep the conversation accessible across desktop and mobile screens.
 
-Clerk manages sign-in, invitation acceptance and sessions. Development/test identity helpers are
-restricted to the test build. Production and local browser origins must be configured explicitly
-on the backend and identity provider.
+Memory and continuity are **server-owned capabilities**, not promises made by the UI. The active
+profile, context limits and memory permissions determine what is available. The browser neither
+selects arbitrary personality instructions nor grants permission to retain information.
 
-The frontend uses authenticated `fetch` streaming, not an unauthenticated EventSource connection.
-See [recovery](docs/stream-recovery.md) and [message sequence](docs/message-flow.md).
+## Technical approach
 
-## Private distribution review
+**Stack:** React 19 · strict TypeScript · Vite · React Router · Clerk · OpenAPI-derived API types ·
+fetch/SSE · Vitest · Testing Library · Playwright · Docker/Nginx.
 
-This repository starts from a new independent history and contains neutral presentation assets.
-Historical screenshots, research, credentials and prototype extraction tooling are excluded.
-The client does not contain the injected assistant definition or knowledge package.
+The implementation separates presentation, session handling, API access and response recovery.
+Tests cover user-visible behavior and network/state edge cases, with desktop and mobile browser
+scenarios using synthetic API responses. These tests complement the backend's private
+request-preservation checks; they do not claim to validate a personality from UI snapshots.
 
-Compilation, lint, 32 unit tests and 16 isolated browser tests have passed. Browser tests use
-synthetic API responses; they do not certify the fully configured live backend/authentication flow.
-The focus-cleanup warning was resolved by capturing the thumbnail element for effect cleanup.
+## Local development
 
-This repository remains private for review. Semantic privacy, final credential/history scanning
-and integrated operational acceptance remain release gates. Do not import original private Git
-commits or publish/merge without approval.
+```sh
+pnpm install --frozen-lockfile --ignore-scripts
+pnpm dev
+```
+
+Configure `VITE_API_BASE_URL` and `VITE_CLERK_PUBLISHABLE_KEY` in an ignored local environment file.
+The Clerk publishable key is a client setting; server secrets and model credentials must never
+use `VITE_` variables. Configure the browser origin in Clerk and the backend CORS allowlist.
+
+An actual assistant session requires a running backend with its compatible private core, knowledge
+assets and server credentials. This repository alone does not recreate Sabio. The production build
+uses `pnpm build`; `pnpm validate` checks format, lint, types, unit tests, browser tests and build.
+
+## Engineering practice
+
+AI-assisted development follows explicit repository instructions, typed contracts and focused
+review of privacy, accessibility, recovery and tests. See [AGENTS.md](AGENTS.md) and the
+[engineering workflow](docs/engineering-workflow.md). This documents the development discipline
+without distributing private prompts, research or assistant knowledge.
+
+Continue with [stream recovery](docs/stream-recovery.md), [message flow](docs/message-flow.md), and
+the [backend architecture](https://github.com/fastuller88/grimorio-chat-backend-release/tree/review/release-candidate).
+
+_Release candidate under private review. The local authenticated conversation has been manually
+accepted; publication remains a separate decision._
