@@ -103,5 +103,5 @@ without distributing private prompts, research or assistant knowledge.
 Continue with [stream recovery](docs/stream-recovery.md), [message flow](docs/message-flow.md), and
 the [backend architecture](https://github.com/fastuller88/grimorio-chat-backend-release).
 
-_Release candidate under private review. The local authenticated conversation has been manually
-accepted; publication remains a separate decision._
+_This public repository contains the web client. Assistant behavior and knowledge are supplied
+by the backend through its separately provisioned private core; they are not bundled with the client._
